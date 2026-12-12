@@ -262,6 +262,7 @@ main{flex:1;padding:24px;max-width:1200px;margin:0 auto;width:100%;}
       window.tasks = snap.docs.map(d => ({...d.data(), id: d.id}));
       if(typeof renderDashboard === 'function') renderDashboard();
       if(typeof renderEisenhower === 'function') renderEisenhower();
+      if(typeof renderMiDia === 'function' && document.getElementById('midia') && document.getElementById('midia').classList.contains('active')) renderMiDia();
     });
 
     // Clientes
@@ -539,6 +540,7 @@ main{flex:1;padding:24px;max-width:1200px;margin:0 auto;width:100%;}
 </header>
 <nav>
   <button class="nav-btn active" onclick="showSection('dashboard',this)">⊞ Inicio</button>
+  <button class="nav-btn" onclick="showSection('midia',this)" id="navMiDia">📅 Mi día</button>
   <button class="nav-btn" onclick="showSection('inbox',this)" id="navInbox">📥 Inbox <span id="badgeInbox" style="display:none;background:#EF4444;color:white;border-radius:20px;font-size:10px;padding:1px 6px;font-weight:700;margin-left:2px;"></span></button>
   <button class="nav-btn" onclick="showSection('portal',this)" id="navPortal">💬 Portal <span id="badgePortal" style="display:none;background:#EF4444;color:white;border-radius:20px;font-size:10px;padding:1px 6px;font-weight:700;margin-left:2px;"></span></button>
   <button class="nav-btn" onclick="showSection('documentos',this);docPintar&&docPintar()" id="navDocumentos">📄 Documentos</button>
@@ -815,6 +817,7 @@ main{flex:1;padding:24px;max-width:1200px;margin:0 auto;width:100%;}
     <span style="font-size:11px;font-weight:600;color:var(--gray-600);text-transform:uppercase;letter-spacing:0.5px;">Ver por contexto:</span>
     <button onclick="filtrarContexto('')" id="fCtxTodos" class="ctx-btn active">Todos</button>
     <button onclick="filtrarContexto('llamada')" id="fCtxLlamada" class="ctx-btn">📞 Llamadas</button>
+    <button onclick="filtrarContexto('gestion')" id="fCtxGestion" class="ctx-btn">🧾 Gestiones</button>
     <button onclick="filtrarContexto('email')" id="fCtxEmail" class="ctx-btn">📧 Emails</button>
     <button onclick="filtrarContexto('ordenador')" id="fCtxOrdenador" class="ctx-btn">💻 Ordenador</button>
     <button onclick="filtrarContexto('espera')" id="fCtxEspera" class="ctx-btn">⏳ Esperando</button>
@@ -1149,6 +1152,105 @@ main{flex:1;padding:24px;max-width:1200px;margin:0 auto;width:100%;}
 </div>
 
 <!-- SECCIÓN DISCIPLINA -->
+<!-- ===== MI DÍA (agenda diaria: rana, 3 importantes, llamadas 13-14 h, cierre, revisión del sábado) ===== -->
+<style>
+#midia{max-width:760px;margin:0 auto;}
+#midia .md-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+#midia .md-fecha{font-size:18px;font-weight:700;color:var(--navy);}
+#midia .md-nav button{padding:6px 11px;border-radius:7px;border:1.5px solid var(--gray-200);background:white;cursor:pointer;font-family:inherit;font-size:13px;color:var(--gray-800);}
+#midia .md-nav button:hover{background:var(--gray-100);}
+#midia .md-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px;}
+#midia .md-h b{font-size:15px;color:var(--navy);}
+#midia .md-h span{font-size:11px;color:var(--gray-400);}
+#midia .md-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--gray-100);font-size:13px;}
+#midia .md-row:last-child{border-bottom:none;}
+#midia .md-row .md-t{flex:1;min-width:0;}
+#midia .md-row .md-t small{color:var(--gray-400);margin-left:4px;}
+#midia .md-row.hecha .md-t{text-decoration:line-through;color:var(--gray-400);}
+#midia .md-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy);flex-shrink:0;}
+#midia .md-mini{padding:3px 8px;border-radius:6px;border:1px solid var(--gray-200);background:white;font-size:11px;cursor:pointer;font-family:inherit;color:var(--gray-600);white-space:nowrap;}
+#midia .md-mini:hover{background:var(--gray-100);}
+#midia .md-slot{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+#midia .md-slot select,#midia .md-slot input[type=text]{flex:1;min-width:0;padding:8px 10px;border:1.5px solid var(--gray-200);border-radius:7px;font-size:13px;font-family:inherit;background:white;}
+#midia .md-num{width:24px;height:24px;border-radius:12px;background:var(--navy);color:white;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+#midia .md-venc{color:#B91C1C;font-size:11px;font-weight:600;}
+#midia textarea{width:100%;padding:9px 11px;border:1.5px solid var(--gray-200);border-radius:7px;font-size:13px;font-family:inherit;resize:vertical;min-height:56px;}
+#midia .md-lab{font-size:12px;font-weight:600;color:var(--gray-600);margin:10px 0 5px;}
+#midia .md-notas{display:flex;gap:6px;}
+#midia .md-notas button{width:38px;height:34px;border-radius:7px;border:1.5px solid var(--gray-200);background:white;cursor:pointer;font-size:14px;font-family:inherit;}
+#midia .md-notas button.sel{background:var(--navy);color:white;border-color:var(--navy);}
+#midia .md-add{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+#midia .md-add input{flex:1;min-width:160px;padding:8px 10px;border:1.5px solid var(--gray-200);border-radius:7px;font-size:13px;font-family:inherit;}
+#midia .md-add select{padding:8px;border:1.5px solid var(--gray-200);border-radius:7px;font-size:13px;font-family:inherit;background:white;}
+#midia .md-cierre-on{border-left:4px solid var(--navy);}
+#midia .md-vacio{font-size:12px;color:var(--gray-400);padding:6px 0;}
+@media(max-width:600px){#midia .md-fecha{font-size:16px;}}
+</style>
+<div id="midia" class="section">
+  <div class="md-top">
+    <div>
+      <div class="md-fecha" id="mdFecha"></div>
+      <div style="font-size:12px;color:var(--gray-400);" id="mdSub"></div>
+    </div>
+    <div class="md-nav" style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button onclick="mdMover(-1)" title="Día anterior">‹</button>
+      <button onclick="mdIrHoy()">Hoy</button>
+      <button onclick="mdMover(1)" title="Día siguiente">›</button>
+      <button onclick="mdImprimir(1)" title="Imprimir la hoja de este día">🖨 Día</button>
+      <button onclick="mdImprimir(7)" title="Imprimir 7 días desde este">🖨 Semana</button>
+    </div>
+  </div>
+
+  <div class="card" style="border-left:4px solid #10B981;">
+    <div class="md-h"><b>🐸 La rana</b><span>05:15 – 06:30 · lo que más estás evitando, lo primero</span></div>
+    <div id="mdRana"></div>
+  </div>
+
+  <div class="card">
+    <div class="md-h"><b>⭐ Las 3 importantes</b><span>si solo haces esto, el día ha valido la pena</span></div>
+    <div id="mdTop3"></div>
+  </div>
+
+  <div class="card">
+    <div class="md-h"><b>📞 Llamadas y gestiones</b><span>bloque 13:00 – 14:00</span></div>
+    <div id="mdLlamadas"></div>
+  </div>
+
+  <div class="card">
+    <div class="md-h"><b>📋 Resto de tareas del día</b><span id="mdResto_n"></span></div>
+    <div id="mdResto"></div>
+    <div class="md-add">
+      <input type="text" id="mdNueva" placeholder="Apuntar tarea para este día…" onkeydown="if(event.key==='Enter')mdNuevaTarea()">
+      <select id="mdNuevaCtx">
+        <option value="otro">📌 Tarea</option>
+        <option value="llamada">📞 Llamada</option>
+        <option value="gestion">🧾 Gestión</option>
+        <option value="email">📧 Email</option>
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="mdNuevaTarea()">Añadir</button>
+    </div>
+  </div>
+
+  <div class="card" id="mdSabadoCard" style="display:none;border-left:4px solid var(--gold,#B08D4A);">
+    <div class="md-h"><b>🗓 Revisión del sábado</b><span>semana que viene</span></div>
+    <div id="mdSabado"></div>
+  </div>
+
+  <div class="card" id="mdCierreCard">
+    <div class="md-h"><b>🌙 Cierre del día</b><span>21:00 – 23:00 · en la tablet</span></div>
+    <div id="mdCierreResumen" style="font-size:13px;margin-bottom:8px;"></div>
+    <div id="mdCierrePend"></div>
+    <div class="md-lab">Lo que hoy NO voy a hacer</div>
+    <textarea id="mdNoHacer" onchange="mdGuardarTexto('noHacer',this.value)" placeholder="Lo que dejas conscientemente para otro día…"></textarea>
+    <div class="md-lab">Notas del día (lo que quieras apuntar)</div>
+    <textarea id="mdNotas" onchange="mdGuardarTexto('notas',this.value)" placeholder="Ideas, cosas que han surgido, lo que anotaste en papel…"></textarea>
+    <div class="md-lab">¿Cómo ha ido? (1 = mal · 5 = muy bien)</div>
+    <div class="md-notas" id="mdNota"></div>
+    <div class="md-lab">La rana de mañana</div>
+    <div id="mdRanaManana"></div>
+  </div>
+</div>
+
 <div id="disciplina" class="section" style="max-width:700px;margin:0 auto;">
 
   <!-- RANA DEL DÍA -->
@@ -1338,6 +1440,7 @@ main{flex:1;padding:24px;max-width:1200px;margin:0 auto;width:100%;}
         <label class="form-label">Contexto</label>
         <select class="form-select" id="tContexto">
           <option value="llamada">📞 Llamada</option>
+          <option value="gestion">🧾 Gestión</option>
           <option value="email">📧 Email</option>
           <option value="ordenador">💻 Ordenador</option>
           <option value="presencial">🏢 Presencial</option>
@@ -1590,6 +1693,7 @@ function showSection(id, btn) {
   else if (id === 'registro') renderRegistro();
   else if (id === 'tesoreria') { initTesMes(); renderTesoreria(); }
   else if (id === 'portal') { if (typeof ptRefrescar === 'function') ptRefrescar(); }
+  else if (id === 'midia') { if (typeof abrirMiDia === 'function') abrirMiDia(); }
 }
 
 function onFab() {
@@ -1609,11 +1713,16 @@ function editTask(id) {
   document.getElementById('tFecha').value = t.fecha || '';
   document.getElementById('tCuadrante').value = t.cuadrante || 'Q1 Importante + urgente';
   document.getElementById('tArea').value = t.area || 'Fiscal';
+  const _selC = document.getElementById('tClienteSelect'); if(_selC) _selC.value = t.cliente || '';
+  const _ctx = document.getElementById('tContexto'); if(_ctx) _ctx.value = t.contexto || 'otro';
   document.getElementById('taskModalOverlay').classList.add('open');
   document.getElementById('tNombre').focus();
 }
 
 function openTaskModal(q) {
+  document.getElementById('tId').value = '';
+  const _selC = document.getElementById('tClienteSelect'); if(_selC) _selC.value = '';
+  const _ctx = document.getElementById('tContexto'); if(_ctx) _ctx.value = 'otro';
   document.getElementById('tNombre').value = '';
   document.getElementById('tCliente').value = '';
   document.getElementById('tNotas').value = '';
@@ -1708,6 +1817,7 @@ async function saveTask() {
   const idExistente = document.getElementById('tId').value;
   const taskExistente = idExistente ? (window.tasks || []).find(t => String(t.id) === String(idExistente)) : null;
   const task = {
+    ...(taskExistente || {}),
     id: idExistente || String(Date.now()),
     nombre,
     cliente: document.getElementById('tClienteSelect') ? document.getElementById('tClienteSelect').value : document.getElementById('tCliente').value.trim(),
@@ -2469,13 +2579,13 @@ function renderEisenhower() {
     el.innerHTML = list.map(t => {
       const days = daysUntil(t.fecha);
       const ds = t.fecha ? new Date(t.fecha + 'T12:00:00').toLocaleDateString('es-ES', {day:'2-digit',month:'short',year:'numeric'}) : '';
-      const _ctxLabels = {llamada:'📞',email:'📧',ordenador:'💻',presencial:'🏢',espera:'⏳',otro:'📌'};
+      const _ctxLabels = {llamada:'📞',gestion:'🧾',email:'📧',ordenador:'💻',presencial:'🏢',espera:'⏳',otro:'📌'};
       const ctxIcon = _ctxLabels[t.contexto] || '';
       return `<div class="q-task"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;"><div class="q-task-name">${ctxIcon ? '<span style="margin-right:4px;">'+ctxIcon+'</span>' : ''}${t.nombre}</div><div style="display:flex;gap:2px;flex-shrink:0;"><button class="icon-btn" onclick="editTask('${t.id}')" title="Editar">✏</button><button class="icon-btn" onclick="completeTask('${t.id}')" title="Completar">✓</button><button class="icon-btn" onclick="deleteTask('${t.id}')" title="Eliminar">×</button></div></div><div class="q-task-meta"><span>${t.area||''}</span>${t.cliente ? `<span>· ${t.cliente}</span>` : ''} ${ds ? `<span class="q-task-date">· ${ds}</span>` : ''} ${days !== null && days <= 7 && days >= 0 ? `<span style="color:var(--q1);font-weight:600;">· ${days === 0 ? 'Hoy' : days === 1 ? 'Mañana' : days + 'd'}</span>` : ''}
       </div>
       <div id="detail_${t.id}" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--gray-100);font-size:12px;color:var(--gray-600);">
         ${t.cliente ? `<div style="margin-bottom:4px;">👤 <b>Cliente:</b> ${t.cliente}</div>` : ''}
-        ${t.contexto ? `<div style="margin-bottom:4px;">${{llamada:'📞',email:'📧',ordenador:'💻',presencial:'🏢',espera:'⏳',otro:'📌'}[t.contexto]||'📌'} <b>Contexto:</b> ${t.contexto}</div>` : ''}
+        ${t.contexto ? `<div style="margin-bottom:4px;">${{llamada:'📞',gestion:'🧾',email:'📧',ordenador:'💻',presencial:'🏢',espera:'⏳',otro:'📌'}[t.contexto]||'📌'} <b>Contexto:</b> ${t.contexto}</div>` : ''}
         ${t.notas ? `<div style="margin-bottom:4px;">📝 <b>Notas:</b> ${t.notas}</div>` : ''}
         ${t.fecha ? `<div style="margin-bottom:4px;">📅 <b>Fecha límite:</b> ${new Date(t.fecha+'T12:00:00').toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'})}</div>` : ''}
         ${t.creado ? `<div style="margin-bottom:4px;color:var(--gray-400);">🕐 Creada: ${new Date(t.creado).toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>` : ''}
@@ -3772,6 +3882,296 @@ async function loginConHuella() {
   }
 }
 
+// ── Mi día: agenda diaria en la app (sustituye a la hoja de papel; se puede imprimir) ──────────────
+// Datos en Firestore: mi_dia/{AAAA-MM-DD} → rana, top3, noHacer, notas, nota (1-5), sabado (checklist)
+// Las tareas son las de siempre (colección tasks): aquí solo se ordenan por día.
+var MD = { dia: null, docs: {}, unsub: [], abiertoKey: null };
+var MD_CTX_LLAM = ['llamada', 'gestion', 'email'];
+var MD_CTX_ICO = {llamada:'📞', gestion:'🧾', email:'📧', ordenador:'💻', presencial:'🏢', espera:'⏳', otro:'📌'};
+var MD_SAB = [
+  {k:'inbox', t:'Vaciar el Inbox', ir:'inbox'},
+  {k:'vencidas', t:'Revisar tareas vencidas y en espera', ir:'eisenhower'},
+  {k:'rapidas', t:'Apuntar las tareas rápidas de la semana que viene (llamadas, gestiones)'},
+  {k:'conta', t:'Repaso de contabilidades'},
+  {k:'lunes', t:'Elegir la rana del lunes y las 3 importantes', lunes:true},
+  {k:'papel', t:'Imprimir la semana si la vas a necesitar en papel', imprimir:true}
+];
+
+function mdKey(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function mdDate(k) { var p = k.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+function mdAdd(k, n) { var d = mdDate(k); d.setDate(d.getDate()+n); return mdKey(d); }
+function mdHoy() { return mdKey(new Date()); }
+function mdE(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function mdLargo(k) { var t = mdDate(k).toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long', year:'numeric'}); return t.charAt(0).toUpperCase() + t.slice(1); }
+function mdTasks() { return window.tasks || []; }
+function mdTask(id) { return mdTasks().find(function(t){ return String(t.id) === String(id); }); }
+function mdTxtTask(t) { return (t.nombre || '') + (t.cliente ? ' (' + t.cliente + ')' : ''); }
+function mdDoc(k) { return MD.docs[k] || {}; }
+
+function mdSuscribir() {
+  if (!window.db || !window.fsOnSnapshot) return;
+  var k = MD.dia, k2 = mdAdd(k, 1), clave = k + '|' + k2;
+  if (MD.abiertoKey === clave) return;
+  MD.unsub.forEach(function(u){ try { u(); } catch(e) {} });
+  MD.unsub = []; MD.abiertoKey = clave;
+  [k, k2].forEach(function(dk){
+    MD.unsub.push(window.fsOnSnapshot(window.fsDoc(window.db, 'mi_dia', dk), function(s){
+      MD.docs[dk] = s.exists() ? s.data() : {};
+      if (MD.dia === k) renderMiDia();
+    }, function(e){ console.error('mi_dia', e); }));
+  });
+}
+
+async function mdGuardar(k, cambios) {
+  MD.docs[k] = Object.assign({}, mdDoc(k), cambios);
+  if (!window.db) return;
+  cambios.fecha = k; cambios.modificado = new Date().toISOString();
+  try { await window.fsSetDoc(window.fsDoc(window.db, 'mi_dia', k), cambios, {merge:true}); }
+  catch(e) { console.error('mi_dia guardar', e); alert('No se ha podido guardar: ' + (e.message || e)); }
+}
+
+function abrirMiDia() { if (!MD.dia) MD.dia = mdHoy(); mdSuscribir(); renderMiDia(); }
+function mdMover(n) { MD.dia = mdAdd(MD.dia || mdHoy(), n); mdSuscribir(); renderMiDia(); }
+function mdIrHoy() { MD.dia = mdHoy(); mdSuscribir(); renderMiDia(); }
+function mdIrA(k) { MD.dia = k; mdSuscribir(); renderMiDia(); window.scrollTo({top:0, behavior:'smooth'}); }
+
+// ── Huecos (rana y 3 importantes): una tarea elegida o un texto libre ──
+function mdHuecos(k) {
+  var d = mdDoc(k), top = (d.top3 || []).slice(0, 3);
+  while (top.length < 3) top.push(null);
+  return { rana: d.rana || null, top3: top };
+}
+function mdIdsUsados(k) {
+  var h = mdHuecos(k), ids = [];
+  [h.rana].concat(h.top3).forEach(function(s){ if (s && s.taskId) ids.push(String(s.taskId)); });
+  return ids;
+}
+function mdHecho(s) {
+  if (!s) return false;
+  if (s.taskId) { var t = mdTask(s.taskId); if (t) return t.estado === 'Completada'; }
+  return !!s.hecha;
+}
+function mdOpcionesTareas(k) {
+  var usados = mdIdsUsados(k);
+  var pend = mdTasks().filter(function(t){ return t.estado !== 'Completada' && usados.indexOf(String(t.id)) < 0; });
+  pend.sort(function(a, b){
+    var fa = a.fecha || '9999', fb = b.fecha || '9999';
+    return fa < fb ? -1 : fa > fb ? 1 : (a.nombre || '').localeCompare(b.nombre || '');
+  });
+  return pend.map(function(t){
+    var f = t.fecha ? ' · ' + mdDate(t.fecha).toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit'}) : '';
+    return '<option value="' + mdE(t.id) + '">' + mdE(mdTxtTask(t) + f) + '</option>';
+  }).join('');
+}
+function mdHuecoHTML(k, cual, i, num) {
+  var h = mdHuecos(k), s = cual === 'rana' ? h.rana : h.top3[i];
+  var badge = num ? '<div class="md-num">' + num + '</div>' : '';
+  if (s) {
+    var t = s.taskId ? mdTask(s.taskId) : null;
+    var txt = t ? mdTxtTask(t) : (s.texto || '');
+    var hecho = mdHecho(s);
+    return '<div class="md-row' + (hecho ? ' hecha' : '') + '">' + badge +
+      '<input type="checkbox" ' + (hecho ? 'checked' : '') + ' onchange="mdMarcarHueco(\'' + k + '\',\'' + cual + '\',' + i + ',this.checked)">' +
+      '<div class="md-t">' + mdE(txt) + (t && t.contexto ? '<small>' + (MD_CTX_ICO[t.contexto] || '') + '</small>' : '') + '</div>' +
+      (t ? '<button class="md-mini" onclick="editTask(\'' + mdE(t.id) + '\')">✎</button>' : '') +
+      '<button class="md-mini" onclick="mdQuitarHueco(\'' + k + '\',\'' + cual + '\',' + i + ')" title="Elegir otra">Cambiar</button></div>';
+  }
+  var idIn = 'mdIn_' + cual + i + '_' + k.replace(/-/g, '');
+  return '<div class="md-slot">' + badge +
+    '<select onchange="if(this.value)mdPonerHueco(\'' + k + '\',\'' + cual + '\',' + i + ',{taskId:this.value})"><option value="">— Elegir de mis tareas —</option>' + mdOpcionesTareas(k) + '</select>' +
+    '<input type="text" id="' + idIn + '" placeholder="o escríbela" onkeydown="if(event.key===\'Enter\')mdHuecoLibre(\'' + k + '\',\'' + cual + '\',' + i + ',\'' + idIn + '\')">' +
+    '<button class="md-mini" onclick="mdHuecoLibre(\'' + k + '\',\'' + cual + '\',' + i + ',\'' + idIn + '\')">OK</button></div>';
+}
+async function mdPonerHueco(k, cual, i, s) {
+  s.hecha = false;
+  if (s.taskId) {
+    var t = mdTask(s.taskId);
+    if (t && !t.fecha) { t.fecha = k; t.modificado = new Date().toISOString(); await fbSet('tasks', t.id, t); }
+  }
+  if (cual === 'rana') await mdGuardar(k, {rana: s});
+  else { var top = mdHuecos(k).top3; top[i] = s; await mdGuardar(k, {top3: top}); }
+  renderMiDia();
+}
+function mdHuecoLibre(k, cual, i, idIn) {
+  var el = document.getElementById(idIn), v = el ? el.value.trim() : '';
+  if (!v) return el && el.focus();
+  mdPonerHueco(k, cual, i, {texto: v});
+}
+async function mdQuitarHueco(k, cual, i) {
+  if (cual === 'rana') await mdGuardar(k, {rana: null});
+  else { var top = mdHuecos(k).top3; top[i] = null; await mdGuardar(k, {top3: top}); }
+  renderMiDia();
+}
+async function mdMarcarHueco(k, cual, i, val) {
+  var h = mdHuecos(k), s = cual === 'rana' ? h.rana : h.top3[i];
+  if (!s) return;
+  var t = s.taskId ? mdTask(s.taskId) : null;
+  if (t && ((t.estado === 'Completada') !== val)) await completeTask(t.id);
+  s.hecha = val;
+  if (cual === 'rana') {
+    await mdGuardar(k, {rana: s});
+    try { var dd = getDisciplinaData(); if (!dd.racha) dd.racha = {}; dd.racha[k] = val; saveDisciplinaData(dd); } catch(e) {}
+  } else { h.top3[i] = s; await mdGuardar(k, {top3: h.top3}); }
+  renderMiDia();
+}
+
+// ── Tareas del día ──
+function mdTareasDia(k) {
+  var hoy = mdHoy(), usados = mdIdsUsados(k);
+  return mdTasks().filter(function(t){
+    if (usados.indexOf(String(t.id)) >= 0 || t.contexto === 'espera') return false;
+    if (t.fecha === k) return true;
+    return k === hoy && t.fecha && t.fecha < k && t.estado !== 'Completada';   // vencidas: solo en «hoy»
+  }).sort(function(a, b){
+    var ha = a.estado === 'Completada' ? 1 : 0, hb = b.estado === 'Completada' ? 1 : 0;
+    if (ha !== hb) return ha - hb;
+    return (a.fecha || '').localeCompare(b.fecha || '') || (a.nombre || '').localeCompare(b.nombre || '');
+  });
+}
+function mdFilaTarea(t, k) {
+  var hecha = t.estado === 'Completada', venc = t.fecha && t.fecha < k && !hecha;
+  return '<div class="md-row' + (hecha ? ' hecha' : '') + '">' +
+    '<input type="checkbox" ' + (hecha ? 'checked' : '') + ' onchange="mdCompletar(\'' + mdE(t.id) + '\')">' +
+    '<div class="md-t">' + (MD_CTX_ICO[t.contexto] || '📌') + ' ' + mdE(mdTxtTask(t)) +
+      (venc ? ' <span class="md-venc">vencida ' + mdDate(t.fecha).toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit'}) + '</span>' : '') + '</div>' +
+    (hecha ? '' : '<button class="md-mini" onclick="mdAplazar(\'' + mdE(t.id) + '\',1)" title="Pasar al día siguiente">Mañana</button>') +
+    '<button class="md-mini" onclick="editTask(\'' + mdE(t.id) + '\')">✎</button></div>';
+}
+async function mdCompletar(id) { await completeTask(id); renderMiDia(); }
+async function mdAplazar(id, n) {
+  var t = mdTask(id); if (!t) return;
+  var base = (t.fecha && t.fecha > MD.dia) ? t.fecha : MD.dia;
+  t.fecha = mdAdd(base, n); t.modificado = new Date().toISOString();
+  await fbSet('tasks', t.id, t); renderMiDia();
+}
+async function mdAplazarTodo() {
+  var k = MD.dia, pend = mdTareasDia(k).filter(function(t){ return t.estado !== 'Completada'; });
+  if (!pend.length) return;
+  if (!confirm('¿Pasar ' + pend.length + ' tarea(s) pendiente(s) a mañana?')) return;
+  for (var i = 0; i < pend.length; i++) { pend[i].fecha = mdAdd(k, 1); pend[i].modificado = new Date().toISOString(); await fbSet('tasks', pend[i].id, pend[i]); }
+  renderMiDia();
+}
+async function mdNuevaTarea() {
+  var inp = document.getElementById('mdNueva'), nombre = (inp.value || '').trim();
+  if (!nombre) return inp.focus();
+  var ctx = document.getElementById('mdNuevaCtx').value, ahora = new Date().toISOString();
+  var t = {id: String(Date.now()), nombre: nombre, cliente: '', cuadrante: 'Q1 Importante + urgente', area: 'Interno',
+    contexto: ctx, fecha: MD.dia, notas: '', estado: 'Pendiente', creado: ahora, modificado: ahora};
+  inp.value = '';
+  await fbSet('tasks', t.id, t);
+}
+function mdGuardarTexto(campo, v) { var o = {}; o[campo] = v; mdGuardar(MD.dia, o); }
+function mdPonerNota(n) { var k = MD.dia; mdGuardar(k, {nota: mdDoc(k).nota === n ? 0 : n}); renderMiDia(); }
+function mdSab(key, val) { var k = MD.dia, s = Object.assign({}, mdDoc(k).sabado || {}); s[key] = val; mdGuardar(k, {sabado: s}); }
+
+function renderMiDia() {
+  var sec = document.getElementById('midia');
+  if (!sec) return;
+  if (!MD.dia) MD.dia = mdHoy();
+  var k = MD.dia, hoy = mdHoy(), d = mdDoc(k), dow = mdDate(k).getDay();
+  document.getElementById('mdFecha').textContent = mdLargo(k);
+  document.getElementById('mdSub').textContent = k === hoy ? 'Hoy' : (k === mdAdd(hoy, 1) ? 'Mañana · puedes dejarlo preparado' : (k < hoy ? 'Día pasado' : 'Planificando'));
+
+  document.getElementById('mdRana').innerHTML = mdHuecoHTML(k, 'rana', 0, 0);
+  document.getElementById('mdTop3').innerHTML = [0, 1, 2].map(function(i){ return mdHuecoHTML(k, 'top', i, i+1); }).join('');
+
+  var lista = mdTareasDia(k);
+  var llam = lista.filter(function(t){ return MD_CTX_LLAM.indexOf(t.contexto) >= 0; });
+  var resto = lista.filter(function(t){ return MD_CTX_LLAM.indexOf(t.contexto) < 0; });
+  document.getElementById('mdLlamadas').innerHTML = llam.length ? llam.map(function(t){ return mdFilaTarea(t, k); }).join('')
+    : '<div class="md-vacio">Nada apuntado. Las tareas con contexto 📞 Llamada, 🧾 Gestión o 📧 Email de este día salen aquí.</div>';
+  document.getElementById('mdResto').innerHTML = resto.length ? resto.map(function(t){ return mdFilaTarea(t, k); }).join('')
+    : '<div class="md-vacio">Sin más tareas para este día.</div>';
+  var pendR = resto.filter(function(t){ return t.estado !== 'Completada'; }).length;
+  document.getElementById('mdResto_n').textContent = pendR ? pendR + ' pendiente(s)' : '';
+
+  // Sábado
+  var sabCard = document.getElementById('mdSabadoCard');
+  sabCard.style.display = dow === 6 ? '' : 'none';
+  if (dow === 6) {
+    var sab = d.sabado || {}, lunes = mdAdd(k, 2);
+    document.getElementById('mdSabado').innerHTML = MD_SAB.map(function(it){
+      var b = it.ir ? '<button class="md-mini" onclick="goSec(\'' + it.ir + '\')">Ir</button>'
+        : it.lunes ? '<button class="md-mini" onclick="mdIrA(\'' + lunes + '\')">Ir al lunes</button>'
+        : it.imprimir ? '<button class="md-mini" onclick="mdImprimirDesde(\'' + lunes + '\',7)">🖨 Semana</button>' : '';
+      return '<div class="md-row' + (sab[it.k] ? ' hecha' : '') + '"><input type="checkbox" ' + (sab[it.k] ? 'checked' : '') +
+        ' onchange="mdSab(\'' + it.k + '\',this.checked);this.parentNode.classList.toggle(\'hecha\',this.checked)"><div class="md-t">' + it.t + '</div>' + b + '</div>';
+    }).join('');
+  }
+
+  // Cierre
+  var h = mdHuecos(k), huecos = [h.rana].concat(h.top3).filter(Boolean);
+  var hechos = huecos.filter(mdHecho).length + lista.filter(function(t){ return t.estado === 'Completada'; }).length;
+  var total = huecos.length + lista.length;
+  var pend = lista.filter(function(t){ return t.estado !== 'Completada'; });
+  var ranaTxt = h.rana ? (mdHecho(h.rana) ? '🐸 Rana hecha ✓' : '🐸 Rana sin hacer') : '🐸 Sin rana elegida';
+  document.getElementById('mdCierreResumen').innerHTML = '<b>' + hechos + '</b> de ' + total + ' hechas · ' + ranaTxt;
+  document.getElementById('mdCierrePend').innerHTML = pend.length
+    ? '<button class="btn btn-secondary btn-sm" onclick="mdAplazarTodo()">Pasar a mañana las ' + pend.length + ' pendientes</button>' : '';
+  document.getElementById('mdCierreCard').classList.toggle('md-cierre-on', k === hoy && new Date().getHours() >= 20);
+  ['noHacer', 'notas'].forEach(function(c){
+    var el = document.getElementById(c === 'noHacer' ? 'mdNoHacer' : 'mdNotas');
+    if (document.activeElement !== el) el.value = d[c] || '';
+  });
+  document.getElementById('mdNota').innerHTML = [1, 2, 3, 4, 5].map(function(n){
+    return '<button class="' + (d.nota === n ? 'sel' : '') + '" onclick="mdPonerNota(' + n + ')">' + n + '</button>';
+  }).join('');
+  document.getElementById('mdRanaManana').innerHTML = mdHuecoHTML(mdAdd(k, 1), 'rana', 0, 0);
+}
+
+// ── Imprimir (hoja A4 por día, con lo ya apuntado y huecos para escribir a mano) ──
+function mdImprimir(n) { mdImprimirDesde(MD.dia || mdHoy(), n); }
+async function mdImprimirDesde(k0, n) {
+  var dias = [];
+  for (var i = 0; i < n; i++) dias.push(mdAdd(k0, i));
+  await Promise.all(dias.map(async function(k){
+    if (MD.docs[k] || !window.db || !window.fsGetDoc) return;
+    try { var s = await window.fsGetDoc(window.fsDoc(window.db, 'mi_dia', k)); MD.docs[k] = s.exists() ? s.data() : {}; } catch(e) {}
+  }));
+  var lin = function(txt, hecho){ return '<div class="l">' + (txt ? '<span class="ck">' + (hecho ? '☑' : '☐') + '</span> ' + mdE(txt) : '<span class="ck">☐</span>') + '</div>'; };
+  var huecoTxt = function(s){ if (!s) return ''; var t = s.taskId ? mdTask(s.taskId) : null; return t ? mdTxtTask(t) : (s.texto || ''); };
+  var paginas = dias.map(function(k){
+    var h = mdHuecos(k), lista = mdTareasDia(k).filter(function(t){ return t.estado !== 'Completada'; });
+    var llam = lista.filter(function(t){ return MD_CTX_LLAM.indexOf(t.contexto) >= 0; });
+    var resto = lista.filter(function(t){ return MD_CTX_LLAM.indexOf(t.contexto) < 0; });
+    var horas = '';
+    for (var hh = 5; hh <= 22; hh++) {
+      var et = hh === 5 ? 'Arranque · 05:15 rana' : hh === 13 ? 'Llamadas y gestiones' : hh === 21 ? 'Cierre del día' : '';
+      horas += '<div class="h' + (et ? ' m' : '') + '"><b>' + String(hh).padStart(2, '0') + ':00</b> ' + et + '</div>';
+    }
+    var rellenar = function(arr, min){ var out = arr.map(function(t){ return lin((MD_CTX_ICO[t.contexto] || '') + ' ' + mdTxtTask(t)); }).join(''); for (var j = arr.length; j < min; j++) out += lin(''); return out; };
+    var dd = MD.docs[k] || {};
+    return '<section><header><div class="marca">DURESPIN · Mi día</div><div class="f">' + mdE(mdLargo(k)) + '</div></header>' +
+      '<div class="cols"><div class="izq">' + horas + '</div><div class="der">' +
+      '<h3>🐸 La rana (05:15 – 06:30)</h3>' + lin(huecoTxt(h.rana), mdHecho(h.rana)) +
+      '<h3>⭐ Las 3 importantes</h3>' + h.top3.map(function(s){ return lin(huecoTxt(s), mdHecho(s)); }).join('') +
+      '<h3>📞 Llamadas y gestiones (13 – 14 h)</h3>' + rellenar(llam, 5) +
+      '<h3>📋 Otras tareas</h3>' + rellenar(resto, 6) +
+      '<h3>✏️ Notas / lo que surja</h3>' + (dd.notas ? '<div class="nt">' + mdE(dd.notas) + '</div>' : '') + '<div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div>' +
+      '<h3>🌙 Cierre</h3><div class="l">Lo que NO voy a hacer:</div><div class="l">Rana de mañana:</div>' +
+      '<div class="l">¿Cómo ha ido?&nbsp;&nbsp; 1 &nbsp; 2 &nbsp; 3 &nbsp; 4 &nbsp; 5</div>' +
+      '</div></div></section>';
+  }).join('');
+  var css = '@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Cambria,Georgia,serif;color:#1E2C3A;margin:0}' +
+    'section{page-break-after:always;height:270mm;display:flex;flex-direction:column}section:last-child{page-break-after:auto}' +
+    'header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #163A69;padding-bottom:4px;margin-bottom:8px}' +
+    '.marca{font-size:11px;letter-spacing:2px;color:#B08D4A;font-weight:bold}.f{font-size:17px;font-weight:bold;color:#163A69}' +
+    '.cols{display:grid;grid-template-columns:44mm 1fr;gap:6mm;flex:1}.izq{border-right:1px solid #C9CED6;padding-right:3mm}' +
+    '.h{height:13.6mm;border-bottom:1px solid #E3E7EC;font-size:9.5px;color:#4A5A6B;padding-top:1mm}.h b{color:#163A69}.h.m{background:#F4EFE4}' +
+    'h3{font-size:11.5px;color:#163A69;margin:3.5mm 0 1mm;border-bottom:1px solid #B08D4A;padding-bottom:.6mm}h3:first-child{margin-top:0}' +
+    '.l{height:7mm;border-bottom:1px solid #D6DEE8;font-size:11px;padding-top:2mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ck{color:#4A5A6B}' +
+    '.nt{font-size:10.5px;white-space:pre-wrap;color:#4A5A6B}';
+  var html = '<!doctype html><html><head><meta charset="utf-8"><title>Mi día</title><style>' + css + '</style></head><body>' + paginas + '</body></html>';
+  var fr = document.getElementById('mdPrintFrame');
+  if (fr) fr.remove();
+  fr = document.createElement('iframe');
+  fr.id = 'mdPrintFrame'; fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  document.body.appendChild(fr);
+  fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
+  setTimeout(function(){ fr.contentWindow.focus(); fr.contentWindow.print(); }, 400);
+}
+window.renderMiDia = renderMiDia; window.abrirMiDia = abrirMiDia;
+
 // ── Disciplina (Brian Tracy) ──────────────────────────────────────────────────
 
 const CHECKLIST_NOCHE = [
@@ -4695,7 +5095,7 @@ function renderCompletadas() {
   const filtCli = (document.getElementById('filtCompCliente')||{value:''}).value;
   const filtAnio = (document.getElementById('filtCompAnio')||{value:''}).value;
   const filtPer = (document.getElementById('filtCompPeriodo')||{value:''}).value;
-  const ctxLabels = {llamada:'📞',email:'📧',ordenador:'💻',presencial:'🏢',espera:'⏳',otro:'📌'};
+  const ctxLabels = {llamada:'📞',gestion:'🧾',email:'📧',ordenador:'💻',presencial:'🏢',espera:'⏳',otro:'📌'};
   const completadas = (window.tasks||[])
     .filter(t => {
       if(t.estado !== 'Completada') return false;
@@ -4733,7 +5133,7 @@ function exportarCompletadasExcel() {
   const filtCli = (document.getElementById('filtCompCliente')||{value:''}).value;
   const filtAnio = (document.getElementById('filtCompAnio')||{value:''}).value;
   const filtPer = (document.getElementById('filtCompPeriodo')||{value:''}).value;
-  const ctxLabels = {llamada:'Llamada',email:'Email',ordenador:'Ordenador',presencial:'Presencial',espera:'Esperando',otro:'Otro'};
+  const ctxLabels = {llamada:'Llamada',gestion:'Gestión',email:'Email',ordenador:'Ordenador',presencial:'Presencial',espera:'Esperando',otro:'Otro'};
   const completadas = (window.tasks||[])
     .filter(t => {
       if(t.estado !== 'Completada') return false;
